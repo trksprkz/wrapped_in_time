@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Upload } from '../components/Upload'
+import { ImportPanel } from '../components/ImportPanel'
 import { formatDate, formatNumber } from '../lib/format'
 import { useHistory } from '../state/HistoryContext'
 
@@ -88,10 +88,11 @@ export function Data() {
       <section className="panel">
         <h2>{history.plays.length > 0 && !history.isDemo ? 'Add another export' : 'Import your export'}</h2>
         <p className="muted">
-          Importing another export adds its streams to the saved history. Streams that appear in both files are
-          counted once. Importing your own export replaces demo data.
+          Spotify import is available now. YouTube Music and Apple Music are coming soon. Importing another Spotify
+          export adds its streams to the saved history. Streams that appear in both files are counted once.
+          Importing your own export replaces demo data.
         </p>
-        <Upload compact />
+        <ImportPanel compact />
       </section>
 
       {report && !history.isDemo && (

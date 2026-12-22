@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Upload } from '../components/Upload'
+import { ImportPanel } from '../components/ImportPanel'
+import type { MusicSource } from '../components/SourcePicker'
 import { formatDate, formatNumber } from '../lib/format'
 import { useHistory } from '../state/HistoryContext'
 
 export function Home() {
   const { ready, history, plays, allYears } = useHistory()
+  const [source, setSource] = useState<MusicSource>('spotify')
 
   if (!ready) return <p className="muted page-status">Loading saved history…</p>
   if (history.plays.length > 0 && plays.length === 0) {
@@ -18,9 +21,9 @@ export function Home() {
           <p className="eyebrow">Your listening, year by year</p>
           <h1>See how your music changed over the years.</h1>
           <p className="lede">
-            Upload the streaming history Spotify provides for your account. Years in Music turns it into a timeline
-            of top artists and songs, side-by-side comparisons of any two years, and the story of each artist you
-            listened to.
+            Spotify is available now: upload the streaming history it provides for your account. Years in Music
+            turns it into a timeline of top artists and songs, side-by-side comparisons of any two years, and the
+            story of each artist you listened to. YouTube Music and Apple Music are coming soon.
           </p>
           {history.plays.length > 0 ? (
             <div className="saved-card">
@@ -51,12 +54,13 @@ export function Home() {
         </div>
 
         <div className="hero-panel">
-          <Upload compact={history.plays.length > 0} />
+          <ImportPanel compact={history.plays.length > 0} onSourceChange={setSource} />
         </div>
       </section>
 
+      {source === 'spotify' ? (
       <section className="steps" aria-labelledby="steps-title">
-        <h2 id="steps-title">How to get your full history</h2>
+        <h2 id="steps-title">How to get your Spotify history</h2>
         <ol className="step-list">
           <li>
             <span className="step-number">1</span>
@@ -100,6 +104,7 @@ export function Home() {
           </li>
         </ol>
       </section>
+      ) : null}
 
       <section className="privacy-note">
         <h2>Your file stays on your device</h2>

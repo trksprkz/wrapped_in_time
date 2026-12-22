@@ -11,7 +11,7 @@ export function RequireData({ children }: { children: ReactNode }) {
     return (
       <section className="empty-state">
         <h1>No listening history yet</h1>
-        <p>Import your Spotify streaming history to see how your listening changed from year to year.</p>
+        <p>Import your Spotify streaming history to see how your listening changed from year to year. YouTube Music and Apple Music are coming soon.</p>
         <Link className="button" to="/">
           Go to import
         </Link>
