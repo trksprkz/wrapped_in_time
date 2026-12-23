@@ -58,6 +58,39 @@ export function Home() {
         </div>
       </section>
 
+      <section className="why" aria-labelledby="why-title">
+        <h2 id="why-title">Why this is useful</h2>
+        <p className="why-lede">
+          Spotify, YouTube Music, and Apple Music keep this year close. Previous years are harder to
+          find, and a song you played all the time can slip out of memory.
+        </p>
+        <div className="why-grid">
+          <article>
+            <h3>Previous years get buried</h3>
+            <p>
+              Spotify’s yearly recap is a season, and older stories are difficult to reopen. YouTube
+              Music keeps recent plays and recaps for some years. Apple Music Replay can show earlier
+              years as highlights. Seeing what a past year actually sounded like, then comparing it
+              with another year, still takes digging.
+            </p>
+          </article>
+          <article>
+            <h3>A song you forgot</h3>
+            <p>
+              There is a particular kind of nostalgia in finding a song you loved and lost track of.
+              Search your history, see the year it belonged to, and follow how it rose and faded.
+            </p>
+          </article>
+          <article>
+            <h3>Your taste, year by year</h3>
+            <p>
+              Open any year for its top artists and songs, or put two years side by side and see what
+              stayed, what arrived, and what you left behind.
+            </p>
+          </article>
+        </div>
+      </section>
+
       {source === 'spotify' ? (
       <section className="steps" aria-labelledby="steps-title">
         <h2 id="steps-title">How to get your Spotify history</h2>
