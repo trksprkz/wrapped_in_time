@@ -6,6 +6,8 @@ Compare how your music listening changed from year to year. Spotify import is av
 
 The app runs entirely in the browser. Uploaded files are read on the device, IP addresses and device details are discarded, and the imported music streams are stored only in the browser's IndexedDB.
 
+Try it live at [trksprkz.github.io/wrapped_in_time](https://trksprkz.github.io/wrapped_in_time/).
+
 ## Run locally
 
 ```sh
