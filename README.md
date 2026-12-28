@@ -1,5 +1,7 @@
 # Years in Music
 
+Ever get your music app's yearly recap and wanted things for previous years? Now you can.
+
 Compare how your music listening changed from year to year. Spotify import is available now. YouTube Music and Apple Music are shown as coming soon.
 
 The app runs entirely in the browser. Uploaded files are read on the device, IP addresses and device details are discarded, and the imported music streams are stored only in the browser's IndexedDB.
