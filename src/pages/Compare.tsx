@@ -191,7 +191,7 @@ function CompareContent() {
             />
           </div>
 
-          <ArtworkControls hasAlbums={false} />
+          <ArtworkControls artists={[...comparison.from.topArtists, ...comparison.to.topArtists]} />
 
           <div className="side-by-side">
             <section className="panel">

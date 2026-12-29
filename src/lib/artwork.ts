@@ -1,38 +1,21 @@
+import { getOEmbedThumbnail, SpotifyError, spotifyIdFromUri } from './spotify'
 import { albumId, artistId } from './stats'
-import {
-  disconnectSpotify,
-  getArtist,
-  getOEmbedThumbnail,
-  getTrack,
-  handleSpotifyCallback,
-  hasSpotifyToken,
-  readStored,
-  removeStored,
-  searchAlbums,
-  searchArtists,
-  SpotifyError,
-  spotifyIdFromUri,
-  startSpotifyLogin,
-  takeAuthError,
-  writeStored,
-  type SpotifyArtist,
-  type SpotifyImage,
-  type SpotifyTrack,
-} from './spotify'
 import type { Play } from './types'
+import { findArtistPhotos, type PhotoCredit, type WikimediaPhoto } from './wikimedia'
 
 export type ArtworkKind = 'artist' | 'album'
 
 export interface Artwork {
   image: string
   link: string
+  /** Present for Wikimedia photos. Artwork without it is a Spotify album cover. */
+  credit?: PhotoCredit
 }
 
 export interface ArtworkRequest {
   kind: ArtworkKind
   id: string
   name: string
-  subtitle: string
   trackId: string | null
 }
 
@@ -41,15 +24,48 @@ interface CacheEntry {
   expires: number
 }
 
-const ENABLED_KEY = 'years-in-music:artwork-enabled'
-const CACHE_KEY = 'years-in-music:artwork-cache'
+// A new key, because turning images on now also contacts Wikimedia.
+const ENABLED_KEY = 'years-in-music:images-enabled'
+const CACHE_KEY = 'years-in-music:images-cache'
 const DAY = 24 * 60 * 60 * 1000
 const MAX_CACHE = 400
 const MAX_CONCURRENT = 4
+const NO_PHOTO = new Set(['unknown artist', 'various artists'])
 
 export const artworkKey = (kind: ArtworkKind, id: string) => `${kind}:${id}`
 
-/** Picks one Spotify track ID for each artist and album, used to look up their artwork. */
+function readStored<T>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
+
+function writeStored(key: string, value: unknown) {
+  try {
+    if (value === null) window.localStorage.removeItem(key)
+    else window.localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Storage can be full or blocked. Images still work for this page view.
+  }
+}
+
+function clearOldSpotifyLogin() {
+  try {
+    for (const key of ['artwork-enabled', 'artwork-cache', 'spotify-client']) {
+      window.localStorage.removeItem(`years-in-music:${key}`)
+    }
+    for (const key of ['spotify-token', 'spotify-pending', 'spotify-error']) {
+      window.sessionStorage.removeItem(`years-in-music:${key}`)
+    }
+  } catch {
+    // Nothing to remove when storage is blocked.
+  }
+}
+
+/** Picks one Spotify track ID for each artist and album, used to look up a cover. */
 export function indexTrackIds(plays: Play[]): Map<string, string> {
   const index = new Map<string, string>()
   for (const play of plays) {
@@ -65,90 +81,42 @@ export function indexTrackIds(plays: Play[]): Map<string, string> {
   return index
 }
 
-function safeImage(url: string | null | undefined): string | null {
-  if (!url) return null
-  try {
-    return new URL(url).protocol === 'https:' ? url : null
-  } catch {
-    return null
-  }
-}
+const covers = new Map<string, Promise<Artwork | null>>()
 
-export function pickImage(images: SpotifyImage[] | undefined): string | null {
-  const usable = (images ?? []).filter((image) => safeImage(image.url))
-  if (usable.length === 0) return null
-  const sorted = [...usable].sort((a, b) => (a.width ?? 0) - (b.width ?? 0))
-  return (sorted.find((image) => (image.width ?? 0) >= 120) ?? sorted[sorted.length - 1]).url
-}
-
-const normalize = (value: string) => value.normalize('NFKC').trim().toLocaleLowerCase()
-
-function findArtist(artists: SpotifyArtist[] | undefined, name: string) {
-  return artists?.find((artist) => artist?.id && normalize(artist.name) === normalize(name))
-}
-
-function toArtwork(image: string | null, type: string, id: string): Artwork | null {
-  return image ? { image, link: `https://open.spotify.com/${type}/${encodeURIComponent(id)}` } : null
-}
-
-const trackCache = new Map<string, Promise<SpotifyTrack | null>>()
-
-function sharedTrack(id: string) {
-  let pending = trackCache.get(id)
+function findCover(trackId: string | null): Promise<Artwork | null> {
+  if (!trackId) return Promise.resolve(null)
+  let pending = covers.get(trackId)
   if (!pending) {
-    pending = getTrack(id).catch((error) => {
-      trackCache.delete(id)
-      throw error
-    })
-    trackCache.set(id, pending)
+    pending = getOEmbedThumbnail(trackId)
+      .then((image) => (image ? { image, link: `https://open.spotify.com/track/${trackId}` } : null))
+      .catch((error) => {
+        covers.delete(trackId)
+        throw error
+      })
+    covers.set(trackId, pending)
   }
   return pending
 }
 
-export async function lookupArtwork(request: ArtworkRequest, connected: boolean): Promise<Artwork | null> {
-  const { kind, name, subtitle, trackId } = request
-
-  if (kind === 'album') {
-    if (connected) {
-      const album = trackId ? (await sharedTrack(trackId))?.album : undefined
-      if (album?.id) return toArtwork(pickImage(album.images), 'album', album.id)
-      const match = (await searchAlbums(name, subtitle)).find(
-        (item) => item?.id && normalize(item.name) === normalize(name) && findArtist(item.artists, subtitle),
-      )
-      return match ? toArtwork(pickImage(match.images), 'album', match.id) : null
-    }
-    if (!trackId) return null
-    return toArtwork(safeImage(await getOEmbedThumbnail(trackId)), 'track', trackId)
-  }
-
-  if (!connected || name === 'Unknown artist') return null
-  if (trackId) {
-    const track = await sharedTrack(trackId)
-    const match = findArtist(track?.album?.artists, name) ?? findArtist(track?.artists, name)
-    if (match) {
-      const artist = await getArtist(match.id)
-      if (artist) return toArtwork(pickImage(artist.images), 'artist', artist.id)
-    }
-  }
-  const match = findArtist(await searchArtists(name), name)
-  return match ? toArtwork(pickImage(match.images), 'artist', match.id) : null
-}
-
 export interface ArtworkState {
   enabled: boolean
-  connected: boolean
-  connecting: boolean
   error: string | null
   images: ReadonlyMap<string, Artwork | null>
 }
 
+interface Job {
+  request: ArtworkRequest
+  persist: boolean
+}
+
 let cache: Record<string, CacheEntry> = {}
-let state: ArtworkState = { enabled: false, connected: false, connecting: false, error: null, images: new Map() }
+let state: ArtworkState = { enabled: false, error: null, images: new Map() }
 let started = false
 let generation = 0
 let active = 0
 let pausedUntil = 0
-const queue: { key: string; request: ArtworkRequest }[] = []
+const queue: Job[] = []
+let pendingArtists: ArtworkRequest[] = []
 // Keys attempted in this generation, so a failed lookup is not retried in a loop.
 const requested = new Set<string>()
 const listeners = new Set<() => void>()
@@ -161,103 +129,60 @@ function update(next: Partial<ArtworkState>) {
 function resetQueue() {
   generation += 1
   queue.length = 0
+  pendingArtists = []
   requested.clear()
-  trackCache.clear()
+  covers.clear()
   pausedUntil = 0
 }
 
-function loadCache() {
-  const stored = readStored<Record<string, CacheEntry>>('local', CACHE_KEY) ?? {}
+function start() {
+  if (started || typeof window === 'undefined') return
+  started = true
+  clearOldSpotifyLogin()
+  const enabled = readStored<boolean>(ENABLED_KEY) === true
+  const stored = enabled ? (readStored<Record<string, CacheEntry>>(CACHE_KEY) ?? {}) : {}
   const now = Date.now()
-  cache = {}
   const images = new Map<string, Artwork | null>()
   for (const [key, entry] of Object.entries(stored)) {
     if (!entry || entry.expires < now) continue
     cache[key] = entry
     images.set(key, entry.artwork)
   }
-  return images
+  state = { enabled, error: null, images }
 }
 
-function remember(key: string, artwork: Artwork | null) {
-  cache[key] = { artwork, expires: Date.now() + (artwork ? 7 : 1) * DAY }
-  const keys = Object.keys(cache)
-  for (const old of keys.slice(0, Math.max(0, keys.length - MAX_CACHE))) delete cache[old]
-  writeStored('local', CACHE_KEY, cache)
-  update({ images: new Map(state.images).set(key, artwork) })
-}
-
-function setEnabled(enabled: boolean) {
-  if (enabled) writeStored('local', ENABLED_KEY, true)
-  else removeStored('local', ENABLED_KEY)
-}
-
-function start() {
-  if (started || typeof window === 'undefined') return
-  started = true
-  const params = new URLSearchParams(window.location.search)
-  const returning = params.has('code') || params.has('error')
-  state = {
-    enabled: readStored<boolean>('local', ENABLED_KEY) === true,
-    connected: hasSpotifyToken(),
-    connecting: returning,
-    error: null,
-    images: loadCache(),
+function remember(entries: [string, Artwork | null][], persist = true) {
+  if (entries.length === 0) return
+  const images = new Map(state.images)
+  for (const [key, artwork] of entries) {
+    images.set(key, artwork)
+    if (persist) cache[key] = { artwork, expires: Date.now() + (artwork ? 7 : 1) * DAY }
   }
-  // The Back button can restore this page from Spotify's sign-in screen.
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted && state.connecting) update({ connecting: false })
-  })
-  if (!returning) return
-  void handleSpotifyCallback().then((ok) => {
-    if (ok) {
-      setEnabled(true)
-      resetQueue()
-    }
-    update({
-      connecting: false,
-      connected: hasSpotifyToken(),
-      enabled: state.enabled || ok,
-      error: takeAuthError(),
-    })
-  })
+  if (persist) {
+    const keys = Object.keys(cache)
+    for (const old of keys.slice(0, Math.max(0, keys.length - MAX_CACHE))) delete cache[old]
+    writeStored(CACHE_KEY, cache)
+  }
+  update({ images })
 }
 
-function handleFailure(error: unknown, usedApi: boolean) {
-  if (!(error instanceof SpotifyError)) return
-  if (error.status === 429) {
-    pausedUntil = Date.now() + Math.min(error.retryAfterMs, 5 * 60_000)
-    queue.length = 0
-    requested.clear()
-    update({ error: 'Spotify is limiting requests right now. Some images will load later.' })
-  } else if (usedApi && error.status === 403) {
-    queue.length = 0
-    requested.clear()
-    disconnectSpotify()
-    update({
-      connected: false,
-      error:
-        'Spotify refused access for this account. The owner of the Spotify developer app needs to add it to the app’s allowed users.',
-    })
-  } else if (usedApi && error.status === 401) {
-    queue.length = 0
-    requested.clear()
-    update({ connected: false, error: 'Your Spotify connection expired. Connect again to load artist photos.' })
-  }
-}
+const keyOf = (request: ArtworkRequest) => artworkKey(request.kind, request.id)
 
 function pump() {
   while (active < MAX_CONCURRENT && queue.length > 0) {
-    const job = queue.shift()!
+    const { request, persist } = queue.shift()!
     const jobGeneration = generation
-    const usedApi = state.connected
     active += 1
-    lookupArtwork(job.request, usedApi)
+    findCover(request.trackId)
       .then((artwork) => {
-        if (jobGeneration === generation) remember(job.key, artwork)
+        if (jobGeneration === generation) remember([[keyOf(request), artwork]], persist)
       })
       .catch((error) => {
-        if (jobGeneration === generation) handleFailure(error, usedApi)
+        if (jobGeneration !== generation || !(error instanceof SpotifyError) || error.status !== 429) return
+        pausedUntil = Date.now() + error.retryAfterMs
+        queue.length = 0
+        requested.clear()
+        update({ error: 'Spotify is limiting requests right now. Some images will load later.' })
       })
       .finally(() => {
         active -= 1
@@ -266,41 +191,64 @@ function pump() {
   }
 }
 
+async function loadArtists() {
+  const batch = pendingArtists
+  pendingArtists = []
+  if (batch.length === 0) return
+  const batchGeneration = generation
+  const names = batch.map((request) => request.name).filter((name) => !NO_PHOTO.has(name.toLowerCase()))
+
+  let photos = new Map<string, WikimediaPhoto>()
+  let persist = true
+  try {
+    photos = await findArtistPhotos(names)
+  } catch {
+    // Use covers for now and try Wikimedia again on a later visit.
+    persist = false
+  }
+  if (batchGeneration !== generation) return
+
+  const found: [string, Artwork][] = []
+  for (const request of batch) {
+    const photo = photos.get(request.name)
+    if (photo) found.push([keyOf(request), photo])
+    else queue.push({ request, persist })
+  }
+  remember(found)
+  pump()
+}
+
 export function requestArtwork(requests: ArtworkRequest[]) {
   start()
-  if (!state.enabled || state.connecting || Date.now() < pausedUntil) return
+  if (!state.enabled || Date.now() < pausedUntil) return
   for (const request of requests) {
-    const key = artworkKey(request.kind, request.id)
+    const key = keyOf(request)
     if (state.images.has(key) || requested.has(key)) continue
-    if (!state.connected && (request.kind === 'artist' || !request.trackId)) continue
+    if (request.kind === 'album') {
+      if (!request.trackId) continue
+      queue.push({ request, persist: true })
+    } else {
+      // Gather requests from every list on the page into one Wikimedia lookup.
+      if (pendingArtists.length === 0) setTimeout(() => void loadArtists(), 0)
+      pendingArtists.push(request)
+    }
     requested.add(key)
-    queue.push({ key, request })
   }
   pump()
 }
 
 export function enableArtwork() {
-  setEnabled(true)
+  writeStored(ENABLED_KEY, true)
   resetQueue()
   update({ enabled: true, error: null })
 }
 
-export async function connectArtwork(clientId: string) {
-  update({ connecting: true, error: null })
-  try {
-    await startSpotifyLogin(clientId)
-  } catch (error) {
-    update({ connecting: false, error: error instanceof Error ? error.message : 'Could not open Spotify.' })
-  }
-}
-
 export function disableArtwork() {
   resetQueue()
-  disconnectSpotify()
-  setEnabled(false)
   cache = {}
-  removeStored('local', CACHE_KEY)
-  update({ enabled: false, connected: false, connecting: false, error: null, images: new Map() })
+  writeStored(ENABLED_KEY, null)
+  writeStored(CACHE_KEY, null)
+  update({ enabled: false, error: null, images: new Map() })
 }
 
 export function subscribeArtwork(listener: () => void) {

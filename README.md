@@ -32,18 +32,12 @@ npm run lint
 
 The shorter account-data export (`StreamingHistory_music_*.json`) is also accepted and covers about the past year.
 
-## Spotify artwork
+## Artwork
 
-Artwork on the year and compare pages is off until a visitor turns it on. Album covers load through Spotify's public oEmbed API. Artist photos need the Spotify Web API, using Authorization Code with PKCE, so no client secret is used.
+Images on the year and compare pages are off until a visitor turns them on. No API key or sign-in is needed.
 
-**If you fork or download this project, you need your own Spotify Client ID to load artist photos.** This repository does not include one. Get yours by creating an app with the [Spotify Web API](https://developer.spotify.com/documentation/web-api). Album covers work without a Client ID.
-
-1. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and enable the Web API.
-2. Add `http://127.0.0.1:5173/` as a redirect URI. If you host your own copy, also add its URL, such as `https://<your-username>.github.io/wrapped_in_time/`.
-3. Locally, copy `.env.example` to `.env.local`, set `VITE_SPOTIFY_CLIENT_ID`, and run `npm run dev -- --host 127.0.0.1`.
-4. For GitHub Pages, add a repository secret named `VITE_SPOTIFY_CLIENT_ID` under Settings → Secrets and variables → Actions → Secrets, then rerun the deploy workflow. Use only the Client ID. The built site includes this value, so never store the Client Secret there.
-
-Without a configured Client ID, visitors can enter their own. A personal Spotify developer app only works for its owner and the few users on its allowlist.
+- Artist photos come from [Wikidata](https://www.wikidata.org/) and [Wikimedia Commons](https://commons.wikimedia.org/). Credits and licenses are listed under **Photo credits**.
+- Album covers come from Spotify's public [oEmbed API](https://developer.spotify.com/documentation/embeds/reference/oembed). When an artist has no photo, one of their album covers is shown instead.
 
 ## Calculation
 

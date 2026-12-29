@@ -35,13 +35,12 @@ function trackIndexFor(plays: Play[]) {
   return index
 }
 
-function Thumbnail({ artwork, kind, name }: { artwork: Artwork | null | undefined; kind: ArtworkKind; name: string }) {
+function Thumbnail({ artwork, name }: { artwork: Artwork | null | undefined; name: string }) {
   const [broken, setBroken] = useState<string | null>(null)
-  const className = `rank-art rank-art-${kind}`
   if (artwork && broken !== artwork.image) {
     return (
       <img
-        className={className}
+        className={artwork.credit ? 'rank-art rank-art-photo' : 'rank-art'}
         src={artwork.image}
         alt=""
         width={40}
@@ -53,7 +52,7 @@ function Thumbnail({ artwork, kind, name }: { artwork: Artwork | null | undefine
     )
   }
   return (
-    <span className={`${className} rank-art-empty`} aria-hidden="true">
+    <span className="rank-art rank-art-empty" aria-hidden="true">
       {Array.from(name)[0]?.toLocaleUpperCase()}
     </span>
   )
@@ -64,28 +63,24 @@ export function RankList({ items, kind, emptyMessage = 'Nothing to show for this
   const artwork = useSyncExternalStore(subscribeArtwork, getArtworkState)
   const visible = limit ? items.slice(0, limit) : items
   const artKind: ArtworkKind | null = kind === 'track' || history.isDemo || !artwork.enabled ? null : kind
-  const { connected, connecting } = artwork
 
   useEffect(() => {
-    if (!artKind || connecting) return
+    if (!artKind) return
     const index = trackIndexFor(plays)
     requestArtwork(
       (limit ? items.slice(0, limit) : items).map((item) => ({
         kind: artKind,
         id: item.id,
         name: item.name,
-        subtitle: item.subtitle,
         trackId: index.get(artworkKey(artKind, item.id)) ?? null,
       })),
     )
-  }, [artKind, connected, connecting, items, limit, plays])
+  }, [artKind, items, limit, plays])
 
   if (visible.length === 0) return <p className="muted">{emptyMessage}</p>
   const max = Math.max(...visible.map((item) => item.plays), 1)
   const artFor = (item: RankedItem) => (artKind ? artwork.images.get(artworkKey(artKind, item.id)) : undefined)
-  const showArt =
-    artKind !== null &&
-    (connected || visible.some((item) => artFor(item)) || (artKind === 'album' && trackIndexFor(plays).size > 0))
+  const showArt = artKind !== null && (artKind === 'artist' || trackIndexFor(plays).size > 0)
   const rowClass = showArt ? 'rank-row has-art' : 'rank-row'
 
   return (
@@ -95,7 +90,7 @@ export function RankList({ items, kind, emptyMessage = 'Nothing to show for this
         const content = (
           <>
             <span className="rank-number">{item.rank}</span>
-            {showArt && artKind && <Thumbnail artwork={art} kind={artKind} name={item.name} />}
+            {showArt && artKind && <Thumbnail artwork={art} name={item.name} />}
             <span className="rank-text">
               <span className="rank-name">{item.name}</span>
               {item.subtitle && <span className="rank-subtitle">{item.subtitle}</span>}

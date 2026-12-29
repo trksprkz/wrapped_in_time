@@ -865,9 +865,10 @@ p {
   border-radius: 4px;
 }
 
-.rank-art-artist {
+.rank-art-photo {
   border-radius: 50%;
   object-fit: cover;
+  object-position: center 25%;
 }
 
 .rank-art-empty {
@@ -906,38 +907,32 @@ p {
   font-weight: 600;
 }
 
-.artwork-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.artwork-actions .button {
+.artwork-bar .button {
   min-height: 38px;
   padding: 6px 16px;
 }
 
-.artwork-actions .button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.artwork-setup {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.artwork-setup input {
-  flex: 1 1 260px;
-  max-width: 420px;
-  min-width: 0;
-}
-
-.artwork-setup code {
-  color: var(--ink);
+.artwork-credits {
+  font-size: 0.86rem;
   overflow-wrap: anywhere;
+}
+
+.artwork-credits summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.artwork-credits p {
+  margin-top: 8px;
+}
+
+.artwork-credits ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.artwork-credits li + li {
+  margin-top: 4px;
 }
 
 .rank-list li:first-child .rank-row {
@@ -1242,8 +1237,7 @@ a.rank-row:hover {
 }
 
 select,
-input[type='search'],
-input[type='text'] {
+input[type='search'] {
   min-height: 42px;
   padding: 8px 12px;
   border-radius: 12px;

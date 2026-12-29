@@ -90,7 +90,7 @@ function YearContent() {
         />
       </div>
 
-      <ArtworkControls hasAlbums={summary.topAlbums.length > 0} />
+      <ArtworkControls artists={summary.topArtists} />
 
       <div className="ranking-grid">
         <section className="panel">
