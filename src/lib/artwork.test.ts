@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { artworkKey, disableArtwork, enableArtwork, getArtworkState, indexTrackIds, requestArtwork } from './artwork'
+import { artworkKey, clearArtwork, getArtworkState, indexTrackIds, requestArtwork } from './artwork'
 import { spotifyIdFromUri } from './spotify'
 import type { Play } from './types'
 import { buildArtistQuery, chooseFiles, htmlToText } from './wikimedia'
@@ -59,7 +59,7 @@ beforeEach(() => {
       removeItem: (key: string) => void data.delete(key),
     },
   })
-  disableArtwork()
+  clearArtwork()
 })
 
 afterEach(() => vi.unstubAllGlobals())
@@ -92,15 +92,8 @@ describe('artwork', () => {
     expect(htmlToText('<b>Jane</b> , <span style="display: none;">x</span>&#169; 2020')).toBe('Jane, © 2020')
   })
 
-  it('makes no requests before images are turned on', () => {
-    const calls = mockFetch()
-    requestArtwork([rick])
-    expect(calls).toEqual([])
-  })
-
   it('uses Wikimedia photos and falls back to album covers', async () => {
     const calls = mockFetch()
-    enableArtwork()
     requestArtwork([rick])
     requestArtwork([small])
     await vi.waitFor(() => expect(image('small band')).toBeTruthy())
@@ -114,11 +107,13 @@ describe('artwork', () => {
       image: 'https://i.scdn.co/image/cover',
       link: `https://open.spotify.com/track/${OTHER}`,
     })
+    clearArtwork()
+    expect(getArtworkState().images.size).toBe(0)
+    expect(window.localStorage.getItem('years-in-music:images-cache')).toBeNull()
   })
 
   it('shows covers without saving them when Wikimedia is down', async () => {
     mockFetch(false)
-    enableArtwork()
     requestArtwork([rick])
     await vi.waitFor(() => expect(image('rick astley')?.image).toBe('https://i.scdn.co/image/cover'))
     expect(window.localStorage.getItem('years-in-music:images-cache')).toBeNull()

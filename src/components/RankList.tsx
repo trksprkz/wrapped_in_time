@@ -62,7 +62,7 @@ export function RankList({ items, kind, emptyMessage = 'Nothing to show for this
   const { plays, history } = useHistory()
   const artwork = useSyncExternalStore(subscribeArtwork, getArtworkState)
   const visible = limit ? items.slice(0, limit) : items
-  const artKind: ArtworkKind | null = kind === 'track' || history.isDemo || !artwork.enabled ? null : kind
+  const artKind: ArtworkKind | null = kind === 'track' || history.isDemo ? null : kind
 
   useEffect(() => {
     if (!artKind) return

@@ -191,8 +191,6 @@ function CompareContent() {
             />
           </div>
 
-          <ArtworkControls artists={[...comparison.from.topArtists, ...comparison.to.topArtists]} />
-
           <div className="side-by-side">
             <section className="panel">
               <h2>Top artists in {fromYear}</h2>
@@ -247,6 +245,8 @@ function CompareContent() {
               <UniqueList items={comparison.tracksOnlyInTo} kind="track" />
             </section>
           </div>
+
+          <ArtworkControls artists={[...comparison.from.topArtists, ...comparison.to.topArtists]} />
         </>
       )}
     </div>

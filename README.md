@@ -34,7 +34,7 @@ The shorter account-data export (`StreamingHistory_music_*.json`) is also accept
 
 ## Artwork
 
-Images on the year and compare pages are off until a visitor turns them on. No API key or sign-in is needed.
+Images on the year and compare pages load automatically. No API key or sign-in is needed.
 
 - Artist photos come from [Wikidata](https://www.wikidata.org/) and [Wikimedia Commons](https://commons.wikimedia.org/). Credits and licenses are listed under **Photo credits**.
 - Album covers come from Spotify's public [oEmbed API](https://developer.spotify.com/documentation/embeds/reference/oembed). When an artist has no photo, one of their album covers is shown instead.

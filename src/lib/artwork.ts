@@ -24,8 +24,6 @@ interface CacheEntry {
   expires: number
 }
 
-// A new key, because turning images on now also contacts Wikimedia.
-const ENABLED_KEY = 'years-in-music:images-enabled'
 const CACHE_KEY = 'years-in-music:images-cache'
 const DAY = 24 * 60 * 60 * 1000
 const MAX_CACHE = 400
@@ -54,7 +52,7 @@ function writeStored(key: string, value: unknown) {
 
 function clearOldSpotifyLogin() {
   try {
-    for (const key of ['artwork-enabled', 'artwork-cache', 'spotify-client']) {
+    for (const key of ['artwork-enabled', 'artwork-cache', 'images-enabled', 'spotify-client']) {
       window.localStorage.removeItem(`years-in-music:${key}`)
     }
     for (const key of ['spotify-token', 'spotify-pending', 'spotify-error']) {
@@ -99,7 +97,6 @@ function findCover(trackId: string | null): Promise<Artwork | null> {
 }
 
 export interface ArtworkState {
-  enabled: boolean
   error: string | null
   images: ReadonlyMap<string, Artwork | null>
 }
@@ -110,7 +107,7 @@ interface Job {
 }
 
 let cache: Record<string, CacheEntry> = {}
-let state: ArtworkState = { enabled: false, error: null, images: new Map() }
+let state: ArtworkState = { error: null, images: new Map() }
 let started = false
 let generation = 0
 let active = 0
@@ -139,8 +136,7 @@ function start() {
   if (started || typeof window === 'undefined') return
   started = true
   clearOldSpotifyLogin()
-  const enabled = readStored<boolean>(ENABLED_KEY) === true
-  const stored = enabled ? (readStored<Record<string, CacheEntry>>(CACHE_KEY) ?? {}) : {}
+  const stored = readStored<Record<string, CacheEntry>>(CACHE_KEY) ?? {}
   const now = Date.now()
   const images = new Map<string, Artwork | null>()
   for (const [key, entry] of Object.entries(stored)) {
@@ -148,7 +144,7 @@ function start() {
     cache[key] = entry
     images.set(key, entry.artwork)
   }
-  state = { enabled, error: null, images }
+  state = { error: null, images }
 }
 
 function remember(entries: [string, Artwork | null][], persist = true) {
@@ -220,7 +216,7 @@ async function loadArtists() {
 
 export function requestArtwork(requests: ArtworkRequest[]) {
   start()
-  if (!state.enabled || Date.now() < pausedUntil) return
+  if (Date.now() < pausedUntil) return
   for (const request of requests) {
     const key = keyOf(request)
     if (state.images.has(key) || requested.has(key)) continue
@@ -237,18 +233,11 @@ export function requestArtwork(requests: ArtworkRequest[]) {
   pump()
 }
 
-export function enableArtwork() {
-  writeStored(ENABLED_KEY, true)
-  resetQueue()
-  update({ enabled: true, error: null })
-}
-
-export function disableArtwork() {
+export function clearArtwork() {
   resetQueue()
   cache = {}
-  writeStored(ENABLED_KEY, null)
   writeStored(CACHE_KEY, null)
-  update({ enabled: false, error: null, images: new Map() })
+  update({ error: null, images: new Map() })
 }
 
 export function subscribeArtwork(listener: () => void) {

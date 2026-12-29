@@ -90,8 +90,6 @@ function YearContent() {
         />
       </div>
 
-      <ArtworkControls artists={summary.topArtists} />
-
       <div className="ranking-grid">
         <section className="panel">
           <h2>Top artists</h2>
@@ -110,6 +108,8 @@ function YearContent() {
           />
         </section>
       </div>
+
+      <ArtworkControls artists={summary.topArtists} />
     </div>
   )
 }
