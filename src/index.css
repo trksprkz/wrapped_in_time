@@ -851,6 +851,95 @@ p {
   border-top: 1px solid var(--line);
 }
 
+.rank-row.has-art {
+  grid-template-columns: 22px 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding-inline: 4px;
+}
+
+.rank-art {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.rank-art-artist {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.rank-art-empty {
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--gold);
+  font-weight: 650;
+}
+
+.artwork-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 0.94rem;
+}
+
+.artwork-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.artwork-bar > p {
+  flex: 1 1 320px;
+}
+
+.artwork-bar strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.artwork-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.artwork-actions .button {
+  min-height: 38px;
+  padding: 6px 16px;
+}
+
+.artwork-actions .button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.artwork-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.artwork-setup input {
+  flex: 1 1 260px;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.artwork-setup code {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 .rank-list li:first-child .rank-row {
   border-top: 0;
 }
@@ -1153,7 +1242,8 @@ a.rank-row:hover {
 }
 
 select,
-input[type='search'] {
+input[type='search'],
+input[type='text'] {
   min-height: 42px;
   padding: 8px 12px;
   border-radius: 12px;

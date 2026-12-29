@@ -144,7 +144,8 @@ export function Home() {
         <p>
           The export is opened and analyzed in your browser. IP addresses, device details, and your username are
           discarded while the file is read. The remaining music streams are saved only in this browser, and you can
-          delete them at any time from the Data page.
+          delete them at any time from the Data page. If you choose to show Spotify artwork, the track IDs and names
+          in your top lists are sent to Spotify to find the images.
         </p>
       </section>
     </div>

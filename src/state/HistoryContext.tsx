@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { disableArtwork } from '../lib/artwork'
 import { createDemoPlays } from '../lib/demo'
 import { parseInWorker, readInputFiles } from '../lib/importClient'
 import { mergePlays } from '../lib/parse'
@@ -131,6 +132,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     setHistory((current) => ({ ...emptyHistory(), includePrivateSessions: current.includePrivateSessions }))
     setLastImport(null)
     setImportError(null)
+    disableArtwork()
     try {
       await clearHistory()
     } catch {

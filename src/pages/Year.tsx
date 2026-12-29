@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArtworkControls } from '../components/Artwork'
 import { RankList } from '../components/RankList'
 import { RequireData } from '../components/RequireData'
 import { Stat } from '../components/Stat'
@@ -88,6 +89,8 @@ function YearContent() {
           note={`${formatNumber(summary.skips)} of ${formatNumber(summary.streams)} streams`}
         />
       </div>
+
+      <ArtworkControls hasAlbums={summary.topAlbums.length > 0} />
 
       <div className="ranking-grid">
         <section className="panel">

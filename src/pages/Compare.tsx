@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { RequireData } from '../components/RequireData'
+import { ArtworkControls } from '../components/Artwork'
 import { detailPath, RankList } from '../components/RankList'
 import { Stat } from '../components/Stat'
 import { formatHours, formatNumber, formatPercent } from '../lib/format'
@@ -189,6 +190,8 @@ function CompareContent() {
               note={`${formatPercent(comparison.trackOverlap)} of all songs across both years`}
             />
           </div>
+
+          <ArtworkControls hasAlbums={false} />
 
           <div className="side-by-side">
             <section className="panel">
